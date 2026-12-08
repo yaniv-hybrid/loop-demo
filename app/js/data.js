@@ -254,7 +254,7 @@ export function sendRec(campaignId, channel, toName) {
     const name = (toName || '').trim().slice(0, 30);
     const rec = { id: uid('rec'), token: token(), campaignId: c.id, referrerId: u.id, channel, sentAt: nowIso(), openedAt: null, refereeId: null, registeredAt: null, purchasedAt: null, status: 'sent', econVersion: c.economics.version || 1, toName: name };
     db.recs.push(rec);
-    log(u, 'שליחת המלצה', 'המלצה', c.code, `נשלחה המלצה ב-${({ whatsapp: 'WhatsApp', sms: 'SMS' })[channel] || 'שיתוף אחר'}${name ? ` אל ${name}` : ''}`);
+    log(u, 'שליחת המלצה', 'המלצה', c.code, `נשלחה המלצה ב-${CHANNEL_NAMES[channel] || 'שיתוף אחר'}${name ? ` אל ${name}` : ''}`);
     return { rec };
   });
 }
@@ -262,6 +262,41 @@ export const shareText = (c, u) => {
   const e = econ(c);
   return (c.shareMessage || `היי! אני ממליצ/ה לך על ${c.title} ב-${bizById(c.businessId).name}. מי שמצטרף דרכי מקבל ${money(e.referee)} לארנק`).trim();
 };
+
+// ---------- שיתוף לרשתות ----------
+export const CHANNEL_NAMES = { whatsapp: 'WhatsApp', facebook: 'Facebook', x: 'X', telegram: 'Telegram', linkedin: 'LinkedIn', sms: 'SMS', email: 'מייל', copy: 'העתקה', other: 'שיתוף' };
+/**
+ * קישור ההמלצה המלא. בדמו הנתונים יושבים בדפדפן של השולח, לכן הקישור נושא איתו את פרטי ההמלצה
+ * (קמפיין, ממליץ, מועד) כדי שייפתח נכון גם בטלפון של החבר/ה. בחיבור לשרת מספיק הטוקן.
+ */
+export function recUrl(r) {
+  const q = new URLSearchParams({ d: 'new', c: r.campaignId, f: r.referrerId, s: r.sentAt });
+  return appUrl(`/r/${r.token}?${q}`);
+}
+/** כתובת השיתוף של כל ערוץ. null = ערוץ שמטופל בקוד (העתקה / שיתוף מערכת). */
+export function channelHref(channel, text, url) {
+  const e = encodeURIComponent, both = `${text}\n${url}`;
+  return {
+    whatsapp: `https://wa.me/?text=${e(both)}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`,
+    x: `https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`,
+    telegram: `https://t.me/share/url?url=${e(url)}&text=${e(text)}`,
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${e(url)}`,
+    sms: `sms:?&body=${e(both)}`,
+    email: `mailto:?subject=${e('הטבה בשבילך ב-LOOP')}&body=${e(both)}`,
+  }[channel] || null;
+}
+/** קישור שהגיע ממכשיר אחר: יוצר את ההמלצה מקומית אם הקמפיין קיים כאן. */
+export function importRec(token, q) {
+  if (!token || recByToken(token) || !q.c) return;
+  const c = campaign(q.c);
+  if (!c) return;
+  const ref = userById(q.f) || db.users.find((u) => !u.deletedAt && canRecommend(u, c));
+  if (!ref) return;
+  const sentAt = q.s && !isNaN(Date.parse(q.s)) ? q.s : nowIso();
+  db.recs.push({ id: uid('rec'), token, campaignId: c.id, referrerId: ref.id, channel: 'other', sentAt, openedAt: null, refereeId: null, registeredAt: null, purchasedAt: null, status: 'sent', econVersion: c.economics.version || 1, toName: '' });
+  commit();
+}
 
 // ---------- מסלול המומלץ (C-15 עד C-20) ----------
 export const recByToken = (t) => db.recs.find((r) => r.token === t) || null;

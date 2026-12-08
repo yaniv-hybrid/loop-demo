@@ -281,10 +281,10 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 600; letter-sp
 .bubble .lnk .art { height: 74px; position: relative; overflow: hidden; }
 .bubble .lnk .meta { padding: 8px 12px; font-size: 13px; }
 .chat { background: #eef1fb; border-radius: 28px; padding: 18px 14px; background-image: radial-gradient(rgba(23, 32, 92, 0.05) 1px, transparent 1px); background-size: 14px 14px; }
-.channels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.channel { border: 0; border-radius: 24px; padding: 18px 8px 14px; background: var(--card); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; transition: transform 0.2s var(--bounce); }
+.channels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.channel { border: 0; border-radius: 20px; padding: 14px 4px 12px; min-width: 0; background: var(--card); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 700; font-size: 12px; line-height: 1.2; text-align: center; transition: transform 0.2s var(--bounce); }
 .channel:active { transform: scale(0.95); }
-.channel .cico { width: 52px; height: 52px; border-radius: 18px; display: grid; place-items: center; color: #fff; }
+.channel .cico { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; color: #fff; }
 .channel[disabled] { opacity: 0.35; }
 
 /* ---------- רגע של הצלחה ---------- */

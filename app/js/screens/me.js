@@ -3,12 +3,12 @@ import { html, useState, useEffect } from '../../../js/lib.js';
 import {
   db, meUser, myRecs, campaign, bizById, recTag, stepOf, STEPS, friendName, myGame, wallet, rewardsOfUser, withdrawalsOfUser, isReferrer, notifications,
   markNotificationsSeen, BANKS, payoutErrors, savePayout, requestWithdrawal, updateProfile, setMarketing, setNotifPref, deleteAccount, logout, activeTerms,
-  memberships, isEligible, branchName, nameErrors, emailError, liveCampaigns, canRecommend, txOfRec, eligibleBizIds,
+  memberships, isEligible, branchName, nameErrors, emailError, liveCampaigns, canRecommend, txOfRec, eligibleBizIds, CHANNEL_NAMES,
 } from '../data.js';
 import { money, fmtDate, fullName, fmtPhone, ago, fmtDateTime } from '../../../js/logic.js';
 import { Ic, Top, Btn, Tag, Field, Ring, Loop4, Toggle, Seg, Avatar, ask, toast, report, go, useBusy, notify } from '../ui.js';
 
-const CH = { whatsapp: 'WhatsApp', sms: 'SMS', other: 'שיתוף' };
+const CH = CHANNEL_NAMES;
 
 // ---------- C-12 ההמלצות שלי ----------
 export function Recs() {

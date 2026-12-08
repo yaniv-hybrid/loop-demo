@@ -2,7 +2,7 @@
 import { html, useState, useEffect } from '../../../js/lib.js';
 import {
   db, meUser, liveCampaigns, canRecommend, isReferrer, eligibleBizIds, bizById, campaign, econ, capLeft, campaignAvailability, categoryOf, memberships,
-  isEligible, branchName, homeMembership, myRecs, offersFor, wallet, myGame, unreadCount, sendRec, shareText, appUrl, shortLink, likePost, txOfRec, codeOfRec, viewPost,
+  isEligible, branchName, homeMembership, myRecs, offersFor, wallet, myGame, unreadCount, sendRec, shareText, recUrl, channelHref, CHANNEL_NAMES, shortLink, likePost, txOfRec, codeOfRec, viewPost,
 } from '../data.js';
 import { money, fmtDate, fullName } from '../../../js/logic.js';
 import { Ic, Top, Btn, Tag, Acc, Art, Ring, notify, toast, report, go, back, Avatar, artBg } from '../ui.js';
@@ -205,18 +205,20 @@ export function Share({ id }) {
   const b = bizById(c.businessId);
   const text = shareText(c, u);
   const block = campaignAvailability(c) || (!canRecommend(u, c) ? 'רק מנויים פעילים יכולים להמליץ' : null);
+  // הכול קורה בתוך הלחיצה עצמה, אחרת הדפדפן חוסם את פתיחת חלון השיתוף
   const send = (channel) => {
     if (busy) return;
+    const res = sendRec(c.id, channel, name);
+    if (!report(res)) return;
+    const url = recUrl(res.rec), href = channelHref(channel, text, url);
+    if (href?.startsWith('http')) window.open(href, '_blank', 'noopener');
+    else if (href) { const a = document.createElement('a'); a.href = href; a.click(); }
+    else if (channel === 'copy') { try { navigator.clipboard?.writeText(`${text}\n${url}`); } catch (e) { /* בלי לוח */ } }
+    else if (channel === 'other') navigator.share?.({ title: c.title, text, url }).catch(() => {});
     setBusy(channel);
-    setTimeout(() => {
-      const res = sendRec(c.id, channel, name);
-      setBusy(null);
-      if (!report(res)) return;
-      const msg = `${text}\n${appUrl(`/r/${res.rec.token}`)}`;
-      if (channel === 'other') { try { navigator.clipboard?.writeText(msg); } catch (e) { /* בלי לוח */ } }
-      go(`/sent/${res.rec.id}${channel === 'other' ? '?copied=1' : ''}`, true);
-    }, 550);
+    setTimeout(() => { setBusy(null); go(`/sent/${res.rec.id}${channel === 'copy' ? '?copied=1' : ''}`, true); }, 450);
   };
+  const Ch = ({ id, ic, bg, s = 24 }) => html`<button class="channel" disabled=${!!block} onClick=${() => send(id)}><span class="cico" style=${`background:${bg}`}>${busy === id ? html`<span class="btn busy" style="background:none;height:auto;width:auto;padding:0"></span>` : html`<${Ic} n=${ic} s=${s} />`}</span>${CHANNEL_NAMES[id]}</button>`;
   return html`<div class="page">
     <${Top} close title="המלצה לחבר/ה" />
     <div class="pad stagger">
@@ -231,10 +233,16 @@ export function Share({ id }) {
       </div>
       <div class="eyebrow mt-24">איך לשלוח?</div>
       <div class="channels mt-12">
-        <button class="channel" disabled=${!!block} onClick=${() => send('whatsapp')}><span class="cico" style="background:#25d366">${busy === 'whatsapp' ? html`<span class="btn busy" style="background:none;height:auto;width:auto;padding:0"></span>` : html`<${Ic} n="wa" s=${26} />`}</span>WhatsApp</button>
-        <button class="channel" disabled=${!!block} onClick=${() => send('sms')}><span class="cico" style="background:#2e2bd1">${busy === 'sms' ? html`<span class="btn busy" style="background:none;height:auto;width:auto;padding:0"></span>` : html`<${Ic} n="sms" s=${24} />`}</span>SMS</button>
-        <button class="channel" disabled=${!!block} onClick=${() => send('other')}><span class="cico" style="background:var(--ink)">${busy === 'other' ? html`<span class="btn busy" style="background:none;height:auto;width:auto;padding:0"></span>` : html`<${Ic} n="share" s=${24} />`}</span>אחר</button>
+        <${Ch} id="whatsapp" ic="wa" bg="#25d366" s=${26} />
+        <${Ch} id="facebook" ic="fb" bg="#1877f2" />
+        <${Ch} id="x" ic="xs" bg="#0f1419" s=${20} />
+        <${Ch} id="telegram" ic="tg" bg="#29a9eb" />
+        <${Ch} id="linkedin" ic="li" bg="#0a66c2" />
+        <${Ch} id="sms" ic="sms" bg="var(--blue)" />
+        <${Ch} id="email" ic="mail" bg="#ea4335" />
+        <${Ch} id="copy" ic="copy" bg="var(--ink)" />
       </div>
+      ${typeof navigator.share === 'function' && !block && html`<button class="textbtn mt-16" style="display:flex;gap:8px;align-items:center;margin-inline:auto" onClick=${() => send('other')}><${Ic} n="share" s=${18} />שיתוף בדרך אחרת</button>`}
       ${block && html`<div class="center small mt-16" style="color:var(--coral);font-weight:700">${block}</div>`}
       <p class="tiny mute center mt-24">${money(econ(c).referrer)} לך ו-${money(econ(c).referee)} לחבר/ה, רק אחרי שהחבר/ה מצטרף/ת בפועל.</p>
     </div>
@@ -277,7 +285,7 @@ export function BizView({ id }) {
 export function Sent({ id, query }) {
   const r = db.recs.find((x) => x.id === id);
   if (!r) { go('/home', true); return null; }
-  const url = appUrl(`/r/${r.token}`);
+  const url = recUrl(r);
   return html`<div class="page">
     <${Top} close onBack=${() => go(`/c/${r.campaignId}`)} />
     <div class="spacer"></div>
@@ -295,7 +303,7 @@ export function Sent({ id, query }) {
     <div class="foot col gap-12">
       <${Btn} kind="lime" onClick=${() => go('/recs')}>להמלצות שלי<//>
       <${Btn} kind="ghost" onClick=${() => go(`/c/${r.campaignId}/share`, true)}>להמליץ לעוד חבר/ה<//>
-      <button class="textbtn" style="color:#b9b3a5;align-self:center" onClick=${() => window.open(`${url}?d=new`, '_blank')}>פתיחת הקישור כחבר/ה (הדגמה)</button>
+      <button class="textbtn" style="color:#b9b3a5;align-self:center" onClick=${() => window.open(url, '_blank')}>פתיחת הקישור כחבר/ה (הדגמה)</button>
     </div>
   </div>`;
 }

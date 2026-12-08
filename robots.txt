@@ -1,2 +1,12 @@
+# מנועי חיפוש: חסום. בוטי תצוגה מקדימה של רשתות חברתיות: מותר (רק בשביל תמונה וכותרת בשיתוף)
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: Twitterbot
+User-agent: LinkedInBot
+User-agent: TelegramBot
+User-agent: WhatsApp
+User-agent: Slackbot-LinkExpanding
+Allow: /
+
 User-agent: *
 Disallow: /

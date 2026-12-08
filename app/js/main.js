@@ -1,7 +1,7 @@
 // אפליקציית המשתמש של LOOP: נתב, מסגרת מכשיר, סרגל ניווט וקונסולת הדגמה.
 import { html, render, useState, useEffect } from '../../js/lib.js';
 import { useDb, db, wallet } from '../../js/store.js';
-import { meUser, session, isReferrer, demoPeople, campaign, myRecs, eligibleBizIds, bizById } from './data.js';
+import { meUser, session, isReferrer, demoPeople, campaign, myRecs, eligibleBizIds, bizById, importRec, recUrl } from './data.js';
 import { fullName, fmtPhone } from '../../js/logic.js';
 import { Ic, Layers, Avatar, go, toast, artBg } from './ui.js';
 import * as O from './screens/onboard.js';
@@ -25,6 +25,7 @@ function useRoute() {
 // נרשם לפני הנתב, כך שרץ לפניו גם בשינוי hash (חלון האפליקציה כבר פתוח והאדמין לוחץ שוב)
 function boot() {
   const { parts, query } = parse();
+  if (parts[0] === 'r' && parts[1]) importRec(parts[1], query);
   if (query.d === 'new') { session.clear(); O.flow.clear(); location.replace(`#/${parts.join('/')}`); }
   if (parts[0] === 'as' && parts[1]) {
     const u = db.users.find((x) => x.id === parts[1] && !x.deletedAt);
@@ -108,7 +109,7 @@ function Console() {
       ${fresh.map((f) => html`<button class="p" onClick=${() => tryReg(f.phone)}><${Avatar} name=${f.name} /><div class="grow"><b>${f.name}</b><div class="small mute"><span class="ltr">${fmtPhone(f.phone)}</span> · ${f.biz}</div></div></button>`)}`}
     ${recs.length > 0 && html`<h4>פתיחת המלצה כחבר/ה</h4>
       <div class="note" style="margin:0 0 8px">נפתח בלשונית חדשה, כמו מכשיר של החבר/ה.</div>
-      ${recs.map((r) => html`<button class="p" onClick=${() => window.open(`${location.pathname}#/r/${r.token}?d=new`, '_blank')}><span class="avatar" style=${`background:${artBg(r.campaignId)};color:var(--paper)`}><${Ic} n="link" s=${15} /></span><div class="grow"><b>${r.toName || 'המלצה'} · ${campaign(r.campaignId)?.title}</b><div class="small mute">${{ sent: 'נשלחה', opened: 'נפתחה', registered: 'נרשם/ה' }[r.status]}</div></div><${Ic} n="ext" s=${15} /></button>`)}`}
+      ${recs.map((r) => html`<button class="p" onClick=${() => window.open(recUrl(r), '_blank')}><span class="avatar" style=${`background:${artBg(r.campaignId)};color:var(--paper)`}><${Ic} n="link" s=${15} /></span><div class="grow"><b>${r.toName || 'המלצה'} · ${campaign(r.campaignId)?.title}</b><div class="small mute">${{ sent: 'נשלחה', opened: 'נפתחה', registered: 'נרשם/ה' }[r.status]}</div></div><${Ic} n="ext" s=${15} /></button>`)}`}
     <a class="back" href="../index.html"><${Ic} n="back" s=${16} />חזרה לבקאופיס</a>
   </aside>`;
 }
